@@ -4,10 +4,6 @@ const Sound = (() => {
   // c and k share one sound.
   const CLIP = { c: "k" };
   const clipName = l => CLIP[l] || l;
-  // Fallback spellings for the device voice. Device voices vary, so built-in clips are the default.
-  const CUES = { a: "ah", b: "buh", c: "kuh", d: "duh", e: "eh", f: "fff", g: "guh", h: "huh", i: "ih",
-    j: "juh", k: "kuh", l: "ull", m: "mmm", n: "nnn", o: "aw", p: "puh", q: "kwuh", r: "rrr", s: "sss",
-    t: "tuh", u: "uh", v: "vvv", w: "wuh", x: "ks", y: "yuh", z: "zzz" };
   let ctx, voice, current, turn = 0;
   const buffers = {};
 
@@ -62,22 +58,18 @@ const Sound = (() => {
   }
 
   // Plays the pure sound. Resolves when it ends, with false if something newer interrupted it.
-  async function letter(l, useDeviceVoice) {
+  // Letter sounds are never sent to the device voice: it tends to read them as letter names.
+  async function letter(l) {
     stop();
     const mine = turn;
-    if (!useDeviceVoice && ctx) {
-      try {
-        const buf = await load(clipName(l));
-        if (mine !== turn) return false;
-        current = ctx.createBufferSource();
-        current.buffer = buf; current.connect(ctx.destination); current.start();
-        await new Promise(r => setTimeout(r, buf.duration * 1000 + 60));
-        return mine === turn;
-      } catch {}
-    }
-    if (mine !== turn) return false;
-    say(CUES[l], { rate: .6, pitch: 1.2 });
-    await new Promise(r => setTimeout(r, 900));
+    if (!ctx) return false;
+    try {
+      const buf = await load(clipName(l));
+      if (mine !== turn) return false;
+      current = ctx.createBufferSource();
+      current.buffer = buf; current.connect(ctx.destination); current.start();
+      await new Promise(r => setTimeout(r, buf.duration * 1000 + 60));
+    } catch (err) { console.warn("Could not play sound", l, err); }
     return mine === turn;
   }
 

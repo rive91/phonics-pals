@@ -15,8 +15,9 @@ Serve it over HTTPS (for example GitHub Pages).
 To keep a child inside the app on iPad, use Guided Access (Settings, Accessibility).
 
 ## Letter sounds
-`sounds/*.mp3` are synthesized from phoneme codes with espeak-ng (`python3 tools/make_sounds.py`).
-Settings also offers the device voice (Web Speech API) as an alternative.
+`sounds/*.mp3` are built by `python3 tools/make_sounds.py`: held sounds (f l m n r s v z) are generated
+directly as one continuous sound, the rest with espeak-ng phoneme codes.
+The device voice is used only for example words.
 
 When files change, bump `VERSION` in `sw.js`.
 

@@ -7,7 +7,7 @@ const WORDS = { a: ["apple","🍎"], b: ["ball","⚽"], c: ["cat","🐱"], d: ["
 const PRESETS = [["Set 1: s a t p i n", "satpin"], ["Set 2: m d g o c k", "mdgock"], ["Set 3: e u r h b f l", "eurhbfl"],
   ["Set 4: j v w x y z q", "jvwxyzq"], ["Sets 1 + 2", "satpinmdgock"], ["All letters", ALPHABET.join("")]];
 const KEY = "phonics-pals-settings";
-const DEFAULTS = { letters: "satpin".split(""), letterCase: "lower", choices: 3, pairs: 4, words: true, deviceVoice: false };
+const DEFAULTS = { letters: "satpin".split(""), letterCase: "lower", choices: 3, pairs: 4, words: true };
 const MIN_LETTERS = 3;
 
 function loadSettings() {
@@ -26,7 +26,7 @@ const screen = $("#screen"), modal = $("#modal");
 let view = "home", timers = [];
 const later = (fn, ms) => timers.push(setTimeout(fn, ms));
 const show = l => settings.letterCase === "upper" ? l.toUpperCase() : settings.letterCase === "both" ? l.toUpperCase() + l : l;
-const sound = l => Sound.letter(l, settings.deviceVoice);
+const sound = l => Sound.letter(l);
 const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
 function el(tag, props = {}, ...kids) {
   const e = document.createElement(tag);
@@ -250,8 +250,6 @@ function openSettings() {
     section("Choices in Find the Sound", ...[3, 4].map(n => chip(String(n), settings.choices === n, () => { settings.choices = n; }))),
     section("Example words (\"sun\")", chip("On", settings.words, () => { settings.words = true; }),
       chip("Off", !settings.words, () => { settings.words = false; })),
-    section("Letter sound voice", chip("Built-in (recommended)", !settings.deviceVoice, () => { settings.deviceVoice = false; }),
-      chip("This device's voice", settings.deviceVoice, () => { settings.deviceVoice = true; })),
     section("Sound check: tap to hear each active letter", ...settings.letters.map(l =>
       el("button", { className: "chip", textContent: `▶ ${show(l)}`, onclick: () => sound(l) }))),
     el("button", { className: "chip on", textContent: "Done", onclick: () => { Sound.preload(settings.letters); closeModal(); } }));
