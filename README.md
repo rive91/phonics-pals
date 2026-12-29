@@ -16,7 +16,7 @@ To keep a child inside the app on iPad, use Guided Access (Settings, Accessibili
 
 ## Letter sounds
 `sounds/*.mp3` are built by `python3 tools/make_sounds.py`: held sounds (f l m n r s v z) are generated
-directly as one continuous sound (as are a, o, d), the rest with espeak-ng phoneme codes.
+directly as one continuous sound (as is o), the rest with espeak-ng phoneme codes.
 The device voice is used only for example words.
 
 When files change, bump `VERSION` in `sw.js`.

@@ -5,17 +5,19 @@ import numpy as np
 from scipy.signal import butter, lfilter, sosfilt
 
 # Held sounds are generated directly as ONE continuous sound, so they can never be
-# read out as a letter name or repeated. a, o and d are also generated here; the other short sounds come from espeak-ng.
+# read out as a letter name or repeated. o is also generated here; the other short sounds come from espeak-ng.
 HELD = ["f", "l", "m", "n", "r", "s", "v", "z"]
-SHORT = {"a": "'a:", "b": "b@", "d": "d@", "e": "'E:", "g": "g@", "h": "h@", "i": "'I:",
-         "j": "dZ@", "k": "k@", "o": "'A:", "p": "p@", "q": "kw@", "t": "t@", "u": "'V:",
-         "w": "w@", "x": "ks", "y": "j@"}
+# name: (what espeak-ng says, playback speed)
+SHORT = {"a": ("[['a:]]", 1.25), "d": ("do", 1.0), "t": ("to", 1.0), "k": ("[['kV]]", 1.0)}
+for name, code in {"b": "b@", "e": "'E:", "g": "g@", "h": "h@", "i": "'I:", "j": "dZ@",
+                   "p": "p@", "q": "kw@", "u": "'V:", "w": "w@", "x": "ks", "y": "j@"}.items():
+    SHORT[name] = (f"[[{code}]]", 1.33)
 OUT = pathlib.Path(__file__).resolve().parent.parent / "sounds"
 
-def speak(codes, speed, tmp, tempo=1.33):
+def speak(text, speed, tmp, tempo):
     path = tmp / "t.wav"
     subprocess.run(["espeak-ng", "-v", "en-us", "-s", str(speed), "-p", "55",
-                    "-w", str(path), f"[[{codes}]]"], check=True)
+                    "-w", str(path), text], check=True)
     fast = tmp / "fast.wav"  # shorter, same pitch
     subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-i", str(path),
                     "-filter:a", f"atempo={tempo}", str(fast)], check=True)
@@ -90,24 +92,13 @@ def vowel(seconds, formants):
         out = glide(out, track, np.full(n, width))
     return out / np.abs(out).max()
 
-def synth_a():  # as in apple
-    return vowel(.46, [(750, 750, 90), (1900, 1900, 120), (2750, 2750, 180)])
-
 def synth_o():  # as in octopus: rounder and darker than "a"
     return vowel(.42, [(540, 540, 80), (850, 850, 90), (2500, 2500, 180)])
 
-def synth_d():  # hum, tongue-tip click, then a very short "uh"
-    hum = voice()[:int(RATE * .05)]
-    hum = resonate(hum, 220, 90)
-    hum = .12 * hum / np.abs(hum).max()
-    noise = np.random.default_rng(3).standard_normal(int(RATE * .012))
-    burst = band(noise, 3000, 5500)
-    burst = .55 * burst / np.abs(burst).max()
-    tail = vowel(.17, [(280, 600, 90), (1800, 1250, 120), (2900, 2500, 180)])
-    tail[int(len(tail) * .45):] *= np.linspace(1, 0, len(tail) - int(len(tail) * .45))
-    return np.concatenate([hum, burst, tail])
+SYNTH = {"o": synth_o}
 
-SYNTH = {"a": synth_a, "o": synth_o, "d": synth_d}
+# Loudness tweaks: broad hiss such as "f" seems louder than it measures.
+GAIN = {"f": 0.45}
 
 def finish(data, rate, name, tmp):
     fade = int(rate * (.06 if name in HELD else .008))
@@ -115,7 +106,7 @@ def finish(data, rate, name, tmp):
     data[:fade] *= np.linspace(0, 1, fade)
     data[-fade:] *= np.linspace(1, 0, fade)
     rms = np.sqrt(np.mean(data ** 2))
-    data *= min(0.16 / rms, 0.9 / np.abs(data).max())
+    data *= min(0.16 / rms, 0.9 / np.abs(data).max()) * GAIN.get(name, 1)
     path = tmp / "o.wav"
     with wave.open(str(path), "wb") as w:
         w.setnchannels(1); w.setsampwidth(2); w.setframerate(rate)
@@ -129,8 +120,6 @@ with tempfile.TemporaryDirectory() as t:
         finish(held(name), RATE, name, tmp)
     for name, make in SYNTH.items():
         finish(make(), RATE, name, tmp)
-    for name, code in SHORT.items():
-        if name in SYNTH:
-            continue
-        data, rate = speak(code, 105, tmp)
+    for name, (text, tempo) in SHORT.items():
+        data, rate = speak(text, 105, tmp, tempo)
         finish(data, rate, name, tmp)
