@@ -1,5 +1,5 @@
 // Bump VERSION whenever any file changes so installed copies update.
-const VERSION = "phonics-pals-v2";
+const VERSION = "phonics-pals-v3";
 const SOUNDS = "abdefghijklmnopqrstuvwxyz".split("").map(l => `sounds/${l}.mp3`);
 const FILES = ["./", "index.html", "styles.css", "audio.js", "app.js", "manifest.json",
   "fonts/andika-latin-400-normal.woff2", "fonts/andika-latin-700-normal.woff2",
